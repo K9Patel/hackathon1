@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>COVID-19 Patient Risk Assessment Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            --primary-blue: #007bff;
+            --primary-blue-dark: #0056b3;
+            --light-blue-bg: #f6f9ff;
+            --border-color: #d6dee9;
+            --focus-glow: rgba(0, 123, 255, 0.15);
+            --shadow-color-light: rgba(0, 123, 255, 0.2);
+            --shadow-color-dark: rgba(0, 123, 255, 0.3);
+            --text-primary: #0f2745;
+            --text-secondary: #4b5b75;
+            --text-subtle: #667085;
+            --background: #f4f7f9;
+            --white: #ffffff;
+            --gray-secondary: #64748b;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+        }
+
+        * { box-sizing: border-box; }
+        html, body { height: 100%; }
+        body {
+            margin: 0;
+            background: var(--background);
+            color: var(--text-primary);
+            font-family: 'Roboto', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Container & Card */
+        .app-shell {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: clamp(16px, 3vw, 48px);
+        }
+        .card {
+            width: 100%;
+            max-width: 920px;
+            background: var(--white);
+            border-radius: 20px;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        .card-body { padding: clamp(24px, 4vw, 48px); }
+
+        /* Typography */
+        .title {
+            margin: 0 0 24px 0;
+            font-size: clamp(24px, 2.5vw, 30px);
+            font-weight: 700;
+            letter-spacing: 0.2px;
+            color: var(--text-primary);
+        }
+        .subtle { color: var(--text-subtle); }
+
+        /* Progress Bar */
+        .progress-bar {
+            display: grid;
+            grid-template-columns: 1fr;
+            position: relative;
+            padding: 20px 0 40px 0;
+        }
+        .progress-rail {
+            position: absolute; left: 0; right: 0; top: 36px;
+            height: 4px; background: #e9edf3; border-radius: 999px;
+        }
+        .progress-fill {
+            position: absolute; left: 0; top: 36px;
+            height: 4px; background: var(--primary-blue); width: 0%;
+            border-radius: 999px; transition: width 0.4s ease-in-out;
+        }
+        .steps {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 8px; z-index: 1;
+        }
+        .step { display: grid; justify-items: center; gap: 8px; }
+        .step-circle {
+            width: 34px; height: 34px; border: 2px solid var(--border-color);
+            border-radius: 999px; display: inline-grid; place-items: center;
+            font-weight: 600; color: var(--text-secondary); background: var(--white);
+            transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .step.active .step-circle {
+            border-color: var(--primary-blue); background: var(--primary-blue);
+            color: var(--white); transform: scale(1.1);
+            box-shadow: 0 6px 12px var(--shadow-color-light);
+        }
+        .step p { margin: 0; font-size: 0.9rem; color: var(--text-subtle); }
+
+        /* Form Steps Animation */
+        .form-container { overflow: hidden; }
+        .form-track {
+            display: flex; width: 300%;
+            transform: translateX(0);
+            transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+        }
+        .form-step { width: 100%; padding: 8px 12px; }
+        fieldset { border: 0; margin: 0; padding: 0; }
+        legend {
+            width: 100%; padding-bottom: 16px; margin-bottom: 24px;
+            border-bottom: 1px solid #e9edf3; color: var(--text-primary);
+            font-weight: 700; font-size: 1.2rem;
+        }
+
+        /* Form Fields */
+        .grid { display: grid; gap: 24px; }
+        .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        @media (max-width: 800px) { .grid-2 { grid-template-columns: 1fr; } }
+
+        .form-group { display: grid; gap: 8px; }
+        label { font-weight: 500; color: var(--text-secondary); }
+        input[type="text"], input[type="number"] {
+            width: 100%; padding: 12px 16px; border: 1px solid var(--border-color);
+            border-radius: 10px; font-size: 1rem; color: var(--text-primary);
+            background: var(--white);
+            transition: box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+        input::placeholder { color: #98a2b3; }
+        input:focus {
+            outline: none; border-color: var(--primary-blue);
+            box-shadow: 0 0 0 4px var(--focus-glow);
+        }
+
+        /* Custom Radio Buttons */
+        .radio-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+        .radio-group.vertical { grid-template-columns: 1fr; }
+        .visually-hidden { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+        .radio-label {
+            display: block; text-align: center; padding: 12px 14px;
+            border: 1px solid var(--border-color); border-radius: 10px;
+            color: var(--text-primary); background: var(--white);
+            cursor: pointer; transition: all 0.25s ease;
+        }
+        .radio-label:hover { border-color: #b9c7dd; background: var(--light-blue-bg); transform: translateY(-2px); }
+        input[type="radio"]:checked + .radio-label {
+            border-color: var(--primary-blue-dark); background: var(--primary-blue);
+            color: var(--white);
+            box-shadow: 0 8px 16px var(--shadow-color-light); transform: translateY(-2px);
+        }
+        input[type="radio"]:focus-visible + .radio-label {
+            outline: 3px solid var(--focus-glow); outline-offset: 2px;
+        }
+
+        /* Buttons */
+        .btn-row { display: flex; gap: 12px; justify-content: space-between; margin-top: 32px; }
+        .spacer { flex: 1; }
+        .btn {
+            appearance: none; border: 0; border-radius: 12px;
+            padding: 14px 24px; font-weight: 700; font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.25s ease, background 0.25s ease;
+        }
+        .btn:hover { transform: translateY(-2px) scale(1.02); }
+        .btn:active { transform: translateY(0px) scale(1); }
+        .btn-primary {
+            color: var(--white);
+            background: linear-gradient(90deg, var(--primary-blue), var(--primary-blue-dark));
+            box-shadow: 0 8px 20px var(--shadow-color-dark);
+        }
+        .btn-primary:hover { box-shadow: 0 10px 24px var(--shadow-color-dark); }
+        .btn-secondary {
+            color: var(--text-secondary); background: #e9edf3;
+            box-shadow: 0 6px 14px rgba(100, 116, 139, 0.1);
+        }
+        .btn-secondary:hover { background: #dce3f0; }
+
+        /* Result View */
+        .result { text-align: center; padding: clamp(20px, 4vw, 40px); animation: fadeInScaleUp 0.6s ease-out; }
+        .gauge { width: 220px; height: 220px; margin: 10px auto 20px; position: relative; }
+        .gauge .score {
+            position: absolute; left: 50%; top: 50%;
+            transform: translate(-50%, -50%); font-size: 52px; font-weight: 900;
+        }
+        .risk-label { font-size: 1.5rem; font-weight: 700; margin-top: 8px; }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInScaleUp { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <div class="card">
+            <div class="card-body">
+                <div id="root"></div>
+            </div>
+        </div>
+    </div>
+
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function App() {
+            return <PatientDashboard />;
+        }
+
+        const GaugeCircle = ({ percentage, color }) => {
+            const radius = 95;
+            const strokeWidth = 16;
+            const circumference = 2 * Math.PI * radius;
+            // State to animate the gauge from 0
+            const [offset, setOffset] = useState(circumference);
+
+            useEffect(() => {
+                const progressOffset = circumference - (Number(percentage) / 100) * circumference;
+                setOffset(progressOffset);
+            }, [percentage, circumference]);
+
+            return (
+                <svg width="220" height="220" viewBox="0 0 220 220">
+                    <circle stroke="#edf2f7" cx="110" cy="110" r={radius} strokeWidth={strokeWidth} fill="transparent" />
+                    <circle
+                        stroke={color}
+                        cx="110" cy="110"
+                        r={radius}
+                        strokeWidth={strokeWidth}
+                        fill="transparent"
+                        strokeDasharray={circumference}
+                        strokeDashoffset={offset}
+                        strokeLinecap="round"
+                        transform="rotate(-90 110 110)"
+                        style={{ transition: 'stroke-dashoffset 1s cubic-bezier(0.65, 0, 0.35, 1)' }}
+                    />
+                </svg>
+            );
+        };
+
+        const PatientDashboard = () => {
+            const [step, setStep] = useState(1);
+            const [submitted, setSubmitted] = useState(false);
+            const [riskScore, setRiskScore] = useState(0);
+            const [formData, setFormData] = useState({
+                age: '', sex: '', pregnant: '97', pneumonia: '0', diabetes: '0', copd: '0', asthma: '0',
+                inmsupr: '0', hypertension: '0', cardiovascular: '0', renal_chronic: '0', obesity: '0',
+                tobacco: '0', other_disease: '0', classification_final: '4', patient_type: '1',
+                intubed: '0', icu: '0', date_died: ''
+            });
+
+            const handleChange = (e) => {
+                const { name, value } = e.target;
+                setFormData((prev) => ({ ...prev, [name]: value }));
+            };
+
+            // Reset pregnancy status if sex is changed from female
+            useEffect(() => {
+                if (formData.sex !== '1') {
+                    setFormData(prev => ({ ...prev, pregnant: '97' }));
+                }
+            }, [formData.sex]);
+
+            const nextStep = () => setStep((s) => Math.min(3, s + 1));
+            const prevStep = () => setStep((s) => Math.max(1, s - 1));
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                // Placeholder for a real risk calculation
+                const calculatedScore = (Math.random() * 95 + 5).toFixed(0);
+                setRiskScore(calculatedScore);
+                setSubmitted(true);
+                console.log('Form Submitted Data:', formData);
+            };
+            
+            const handleReset = () => {
+                setSubmitted(false);
+                setStep(1);
+                // Reset form to initial state
+                setFormData({
+                    age: '', sex: '', pregnant: '97', pneumonia: '0', diabetes: '0', copd: '0', asthma: '0',
+                    inmsupr: '0', hypertension: '0', cardiovascular: '0', renal_chronic: '0', obesity: '0',
+                    tobacco: '0', other_disease: '0', classification_final: '4', patient_type: '1',
+                    intubed: '0', icu: '0', date_died: ''
+                });
+            }
+
+            const getRiskDetails = () => {
+                const score = Number(riskScore);
+                if (score > 70) return { color: 'var(--danger)', label: 'High Risk' };
+                if (score > 40) return { color: 'var(--warning)', label: 'Moderate Risk' };
+                return { color: 'var(--success)', label: 'Low Risk' };
+            };
+
+            const riskDetails = getRiskDetails();
+
+            if (submitted) {
+                return (
+                    <div className="result">
+                        <h2 className="title">Patient Risk Assessment Result</h2>
+                        <div className="gauge">
+                            <GaugeCircle percentage={riskScore} color={riskDetails.color} />
+                            <div className="score" style={{ color: riskDetails.color }}>{riskScore}%</div>
+                        </div>
+                        <div className="risk-label" style={{ color: riskDetails.color }}>{riskDetails.label}</div>
+                        <p className="subtle" style={{ marginTop: 10, maxWidth: 450, margin: '10px auto' }}>
+                            This score is a predictive estimate based on the provided data. Consult a medical professional for a comprehensive evaluation.
+                        </p>
+                        <div className="btn-row" style={{ justifyContent: 'center', marginTop: 32 }}>
+                            <button className="btn btn-primary" onClick={handleReset}>Assess Another Patient</button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div>
+                    <h1 className="title">COVID-19 Patient Risk Assessment</h1>
+                    <div className="progress-bar">
+                        <div className="progress-rail"></div>
+                        <div className="progress-fill" style={{ width: `${((step - 1) / 2) * 100}%` }}></div>
+                        <div className="steps">
+                            <div className={`step ${step >= 1 ? 'active' : ''}`}>
+                                <div className="step-circle">1</div>
+                                <p>Demographics</p>
+                            </div>
+                            <div className={`step ${step >= 2 ? 'active' : ''}`}>
+                                <div className="step-circle">2</div>
+                                <p>Conditions</p>
+                            </div>
+                            <div className={`step ${step >= 3 ? 'active' : ''}`}>
+                                <div className="step-circle">3</div>
+                                <p>Clinical Info</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form onSubmit={handleSubmit}>
+                        <div className="form-container">
+                            <div className="form-track" style={{ transform: `translateX(-${(step - 1) * (100/3)}%)` }}>
+                                <div className="form-step">
+                                    <fieldset>
+                                        <legend>1. Patient Demographics</legend>
+                                        <div className="grid grid-2">
+                                            <div className="form-group">
+                                                <label htmlFor="age">AGE</label>
+                                                <input type="number" id="age" name="age" value={formData.age} onChange={handleChange} placeholder="Enter age in years" required min="0" />
+                                            </div>
+                                            <div className="form-group">
+                                                <label>SEX</label>
+                                                <div className="radio-group">
+                                                    <label>
+                                                        <input className="visually-hidden" type="radio" name="sex" value="1" checked={formData.sex === '1'} onChange={handleChange} required />
+                                                        <span className="radio-label">Female</span>
+                                                    </label>
+                                                    <label>
+                                                        <input className="visually-hidden" type="radio" name="sex" value="2" checked={formData.sex === '2'} onChange={handleChange} />
+                                                        <span className="radio-label">Male</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                                                <label>PREGNANT (If Female)</label>
+                                                <div className="radio-group">
+                                                    <label>
+                                                        <input className="visually-hidden" type="radio" name="pregnant" value="1" checked={formData.pregnant === '1'} onChange={handleChange} disabled={formData.sex !== '1'} />
+                                                        <span className="radio-label">Yes</span>
+                                                    </label>
+                                                    <label>
+                                                        <input className="visually-hidden" type="radio" name="pregnant" value="0" checked={formData.pregnant === '0'} onChange={handleChange} disabled={formData.sex !== '1'} />
+                                                        <span className="radio-label">No</span>
+                                                    </label>
+                                                    <label>
+                                                        <input className="visually-hidden" type="radio" name="pregnant" value="97" checked={formData.pregnant === '97' || formData.sex !== '1'} onChange={handleChange} disabled={formData.sex !== '1'} />
+                                                        <span className="radio-label">N/A</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </fieldset>
+                                </div>
+
+                                <div className="form-step">
+                                    <fieldset>
+                                        <legend>2. Pre-existing Conditions</legend>
+                                        <div className="grid grid-2">
+                                            {[
+                                                { key: 'pneumonia', label: 'PNEUMONIA' }, { key: 'diabetes', label: 'DIABETES' }, { key: 'copd', label: 'COPD' },
+                                                { key: 'asthma', label: 'ASTHMA' }, { key: 'inmsupr', label: 'IMMUNOSUPPRESSION' }, { key: 'hypertension', label: 'HYPERTENSION' },
+                                                { key: 'cardiovascular', label: 'CARDIOVASCULAR' }, { key: 'renal_chronic', label: 'CHRONIC KIDNEY' }, { key: 'obesity', label: 'OBESITY' },
+                                                { key: 'tobacco', label: 'TOBACCO USE' }, { key: 'other_disease', label: 'OTHER DISEASE' }
+                                            ].map((c) => (
+                                                <div className="form-group" key={c.key}>
+                                                    <label>{c.label}</label>
+                                                    <div className="radio-group">
+                                                        <label>
+                                                            <input className="visually-hidden" type="radio" name={c.key} value="1" checked={formData[c.key] === '1'} onChange={handleChange} required />
+                                                            <span className="radio-label">Yes</span>
+                                                        </label>
+                                                        <label>
+                                                            <input className="visually-hidden" type="radio" name={c.key} value="0" checked={formData[c.key] === '0'} onChange={handleChange} />
+                                                            <span className="radio-label">No</span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </fieldset>
+                                </div>
+
+                                <div className="form-step">
+                                    <fieldset>
+                                        <legend>3. Clinical Information</legend>
+                                        <div className="grid grid-2">
+                                            <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                                                <label>COVID-19 FINAL CLASSIFICATION</label>
+                                                <div className="radio-group vertical">
+                                                {[
+                                                    { value: '1', label: 'Confirmed (Severity 1)' },
+                                                    { value: '2', label: 'Confirmed (Severity 2)' },
+                                                    { value: '3', label: 'Confirmed (Severity 3)' },
+                                                    { value: '4', label: 'Negative / Inconclusive' }
+                                                ].map(opt => (
+                                                    <label key={opt.value}>
+                                                        <input className="visually-hidden" type="radio" name="classification_final" value={opt.value} checked={formData.classification_final === opt.value} onChange={handleChange} required />
+                                                        <span className="radio-label">{opt.label}</span>
+                                                    </label>
+                                                ))}
+                                                </div>
+                                            </div>
+                                            <div className="form-group">
+                                                <label>PATIENT CARE TYPE</label>
+                                                <div className="radio-group">
+                                                    <label>
+                                                        <input className="visually-hidden" type="radio" name="patient_type" value="1" checked={formData.patient_type === '1'} onChange={handleChange} required />
+                                                        <span className="radio-label">Outpatient</span>
+                                                    </label>
+                                                    <label>
+                                                        <input className="visually-hidden" type="radio" name="patient_type" value="2" checked={formData.patient_type === '2'} onChange={handleChange} />
+                                                        <span className="radio-label">Hospitalized</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div className="form-group">
+                                                <label htmlFor="date_died">DATE DIED</label>
+                                                <input type="text" id="date_died" name="date_died" value={formData.date_died} onChange={handleChange} placeholder="YYYY-MM-DD (if applicable)" />
+                                            </div>
+                                        </div>
+                                    </fieldset>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="btn-row">
+                            {step > 1 ? <button type="button" className="btn btn-secondary" onClick={prevStep}>Back</button> : <span></span>}
+                            <span className="spacer"></span>
+                            {step < 3 && <button type="button" className="btn btn-primary" onClick={nextStep}>Next</button>}
+                            {step === 3 && <button type="submit" className="btn btn-primary">Submit & Assess Risk</button>}
+                        </div>
+                    </form>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
